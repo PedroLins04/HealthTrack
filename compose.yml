@@ -1,9 +1,15 @@
 services:
-  postgres:
-    image: 'postgres:latest'
+  db:
+    image: postgres:17-alpine
+    container_name: healthtrack_db
     environment:
-      - 'POSTGRES_DB=mydatabase'
-      - 'POSTGRES_PASSWORD=secret'
-      - 'POSTGRES_USER=myuser'
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - '5432'
+      - "5432:5432"
+    volumes:
+      - healthtrack_data:/var/lib/postgresql/data
+
+volumes:
+  healthtrack_data:
