@@ -16,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
 import java.util.List;
@@ -38,6 +39,9 @@ class UserServiceTest {
     @Mock
     private UserMapper userMapper;
 
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private UserService userService;
 
@@ -50,10 +54,11 @@ class UserServiceTest {
     // ---------- create ----------
 
     @Test
-    @DisplayName("create: normalizes email (trim + lowercase)")
+    @DisplayName("create: normalizes email (trim + lowercase) and encodes password")
     void create_normalizesEmail() {
         UserRequestDTO request = new UserRequestDTO("Pedro", "  Pedro@X.COM  ", "123456");
         when(userRepository.existsByEmail("pedro@x.com")).thenReturn(false);
+        when(passwordEncoder.encode("123456")).thenReturn("hashed-123456");
         when(userRepository.saveAndFlush(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userMapper.userToResponse(any(User.class)))
                 .thenReturn(responseFor("Pedro", "pedro@x.com"));
@@ -64,6 +69,7 @@ class UserServiceTest {
         verify(userRepository).saveAndFlush(captor.capture());
         assertThat(captor.getValue().getEmail()).isEqualTo("pedro@x.com");
         assertThat(captor.getValue().getName()).isEqualTo("Pedro");
+        assertThat(captor.getValue().getPasswordHash()).isEqualTo("hashed-123456");
         assertThat(result.email()).isEqualTo("pedro@x.com");
     }
 
@@ -76,6 +82,7 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.create(request))
                 .isInstanceOf(EmailAlreadyExistsException.class);
 
+        verify(passwordEncoder, never()).encode(anyString());
         verify(userRepository, never()).saveAndFlush(any());
     }
 
@@ -84,6 +91,7 @@ class UserServiceTest {
     void create_translatesDataIntegrityViolation() {
         UserRequestDTO request = new UserRequestDTO("Pedro", "pedro@x.com", "123456");
         when(userRepository.existsByEmail("pedro@x.com")).thenReturn(false);
+        when(passwordEncoder.encode("123456")).thenReturn("hashed-123456");
         when(userRepository.saveAndFlush(any(User.class)))
                 .thenThrow(new DataIntegrityViolationException("unique violation"));
 
@@ -144,6 +152,7 @@ class UserServiceTest {
         assertThat(user.getEmail()).isEqualTo("pedro@x.com");
         assertThat(user.getPasswordHash()).isEqualTo("old");
         verify(userRepository, never()).existsByEmail(anyString());
+        verify(passwordEncoder, never()).encode(anyString());
     }
 
     @Test
@@ -191,17 +200,18 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("update: password")
+    @DisplayName("update: encodes and updates password")
     void update_password() {
         User user = new User("Pedro", "pedro@x.com", "old");
         when(userRepository.findById(id)).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("newpass")).thenReturn("hashed-newpass");
         when(userRepository.saveAndFlush(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userMapper.userToResponse(any(User.class)))
                 .thenReturn(responseFor("Pedro", "pedro@x.com"));
 
         userService.update(id, new UserUpdateDTO(null, null, "newpass"));
 
-        assertThat(user.getPasswordHash()).isEqualTo("newpass");
+        assertThat(user.getPasswordHash()).isEqualTo("hashed-newpass");
     }
 
     @Test
