@@ -10,6 +10,7 @@ import HealthTrack.App.mapper.UserMapper;
 import HealthTrack.App.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public UserResponseDTO create(UserRequestDTO requestDTO) {
@@ -32,8 +34,7 @@ public class UserService {
             throw new EmailAlreadyExistsException(email);
         }
 
-        // TODO: replace requestDTO.password() with passwordEncoder.encode(requestDTO.password()) when Spring Security is configured
-        User user = new User(requestDTO.name(), email, requestDTO.password());
+        User user = new User(requestDTO.name(), email, passwordEncoder.encode(requestDTO.password()));
 
         return userMapper.userToResponse(saveAndFlushOrThrow(user, email));
     }
@@ -70,8 +71,7 @@ public class UserService {
         }
 
         if (updateDTO.password() != null) {
-            // TODO: replace updateDTO.password() with passwordEncoder.encode(updateDTO.password()) when Spring Security is configured
-            user.setPasswordHash(updateDTO.password());
+            user.setPasswordHash(passwordEncoder.encode(updateDTO.password()));
         }
 
         return userMapper.userToResponse(saveAndFlushOrThrow(user, user.getEmail()));
