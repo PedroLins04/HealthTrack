@@ -7,6 +7,7 @@ import HealthTrack.App.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -31,24 +32,22 @@ public class UserController {
         return ResponseEntity.created(location).body(responseDTO);
     }
 
-    @GetMapping
-    public ResponseEntity<List<UserResponseDTO>> findAll() {
-        return ResponseEntity.ok(userService.findAll());
-    }
-
     @GetMapping("/{id}")
+    @PreAuthorize("#id.toString() == authentication.name")
     public ResponseEntity<UserResponseDTO> findById(@PathVariable UUID id) {
         UserResponseDTO responseDTO = userService.findById(id);
         return ResponseEntity.ok(responseDTO);
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("#id.toString() == authentication.name")
     public ResponseEntity<UserResponseDTO> update(@PathVariable UUID id,
                                                   @RequestBody @Valid UserUpdateDTO updateDTO) {
         return ResponseEntity.ok(userService.update(id, updateDTO));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("#id.toString() == authentication.name")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         userService.delete(id);
         return ResponseEntity.noContent().build();

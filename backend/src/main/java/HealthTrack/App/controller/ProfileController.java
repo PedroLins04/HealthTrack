@@ -7,6 +7,7 @@ import HealthTrack.App.service.ProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -21,6 +22,7 @@ public class ProfileController {
     private final ProfileService profileService;
 
     @PostMapping("/users/{userId}/profile")
+    @PreAuthorize("#userId.toString() == authentication.name")
     public ResponseEntity<ProfileResponseDTO> create(@PathVariable UUID userId,
                                                      @RequestBody @Valid ProfileRequestDTO requestDTO) {
         ProfileResponseDTO responseDTO = profileService.create(userId, requestDTO);
@@ -29,17 +31,14 @@ public class ProfileController {
         return ResponseEntity.created(location).body(responseDTO);
     }
 
-    @GetMapping("/profiles")
-    public ResponseEntity<List<ProfileResponseDTO>> findAll() {
-        return ResponseEntity.ok(profileService.findAll());
-    }
-
     @GetMapping("/users/{userId}/profile")
+    @PreAuthorize("#userId.toString() == authentication.name")
     public ResponseEntity<ProfileResponseDTO> findByUserId(@PathVariable UUID userId) {
         return ResponseEntity.ok(profileService.findByUserId(userId));
     }
 
     @PatchMapping("/users/{userId}/profile")
+    @PreAuthorize("#userId.toString() == authentication.name")
     public ResponseEntity<ProfileResponseDTO> update(@PathVariable UUID userId,
                                                      @RequestBody @Valid ProfileUpdateDTO updateDTO) {
         return ResponseEntity.ok(profileService.update(userId, updateDTO));
