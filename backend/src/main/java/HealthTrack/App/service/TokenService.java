@@ -36,6 +36,6 @@ public class TokenService {
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 
-        return new LoginResponseDTO(token, "Bearer", expirationMinutes * 60);
+        return new LoginResponseDTO(token, "Bearer", expirationMinutes * 60, user.getId());
     }
 }
